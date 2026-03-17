@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+<h2>Themes</h2>
+
+<div th:each="theme : ${themes.content}">
+
+    <h3 th:text="${theme.title}"></h3>
+
+    <img th:src="${theme.imagePath}" width="200"/>
+
+    <p th:text="${theme.description}"></p>
+
+</div>
+
+<div>
+
+    <a th:if="${themes.hasPrevious()}"
+       th:href="@{'?page=' + ${currentPage - 1}}">
+        Previous
+    </a>
+
+    <a th:if="${themes.hasNext()}"
+       th:href="@{'?page=' + ${currentPage + 1}}">
+        Next
+    </a>
+
+</div>
+
+</body>
+</html>
