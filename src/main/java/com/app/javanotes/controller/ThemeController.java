@@ -1,11 +1,15 @@
 package com.app.javanotes.controller;
 
+import com.app.javanotes.dto.ThemeDTO;
+import com.app.javanotes.mapper.ThemeMapper;
 import com.app.javanotes.model.Theme;
 import com.app.javanotes.model.Topic;
 import com.app.javanotes.repository.ThemeRepository;
 import com.app.javanotes.repository.TopicRepository;
 import com.app.javanotes.service.ThemeService;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -15,17 +19,17 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.List;
 import java.util.UUID;
 
 @Controller
 @RequestMapping("/themes")
 @RequiredArgsConstructor
 public class ThemeController {
+
+    private static final Logger logger = LoggerFactory.getLogger(ThemeController.class);
 
     private final ThemeService themeService;
     private final TopicRepository topicRepository;
@@ -39,7 +43,7 @@ public class ThemeController {
     @GetMapping("/create")
     public String createForm(Model model) {
 
-        model.addAttribute("theme", new Theme());
+        model.addAttribute("theme", new ThemeDTO());
         model.addAttribute("topics", topicRepository.findAll());
         return "create-theme";
     }
@@ -87,30 +91,43 @@ public class ThemeController {
 
     @PostMapping("/save")
     public String saveTheme(
-            @ModelAttribute Theme theme,
-            @RequestParam("image") MultipartFile file) throws IOException {
+            @ModelAttribute ThemeDTO theme,
+            @RequestParam("image") MultipartFile file) {
 
-        if(!file.isEmpty()){
+        try {
+            logger.info("Topic ID recibido: {}", theme.getTopicId());
 
-            String fileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
 
-            Path uploadDir = Paths.get("uploads");
+            if (!file.isEmpty()) {
+                String fileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
+                Path uploadDir = Paths.get("uploads");
 
-            if (!Files.exists(uploadDir)) {
-                Files.createDirectories(uploadDir);
+                if (!Files.exists(uploadDir)) {
+                    Files.createDirectories(uploadDir);
+                }
+
+                Path filePath = uploadDir.resolve(fileName);
+                Files.write(filePath, file.getBytes());
+                theme.setImagePath("/" + fileName);
             }
 
-            Path filePath = uploadDir.resolve(fileName);
 
-            Files.write(filePath, file.getBytes());
+            Topic topic = topicRepository.findById(theme.getTopicId())
+                    .orElseThrow(() -> new RuntimeException("Topic not found with ID: " + theme.getTopicId()));
 
-            // IMPORTANTE
-            theme.setImagePath("/" + fileName);
+
+            themeRepository.save(ThemeMapper.toEntity(theme, topic));
+
+            return "redirect:/";
+
+        } catch (Exception e) {
+
+
+            logger.error("Error saving theme: {}", e.getMessage(), e);
+
+            // Opcional: redirigir a una página de error o mostrar mensaje
+            return "error-page";
         }
-
-        themeRepository.save(theme);
-
-        return "redirect:/";
     }
 
     @GetMapping("/delete/{id}")
