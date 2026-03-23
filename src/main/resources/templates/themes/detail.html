@@ -28,8 +28,20 @@
         </div>
 
         <div class="card-body">
+            <div class="mx-auto" style="max-width: 850px;">
+                <p th:utext="${#strings.replace(theme.description, '\n', '<br><br>')}"
+                   class="fs-5 lh-lg text-secondary"
+                   style="text-align: justify;">
+                </p>
+            </div>
+           <!-- <div class="mx-auto" style="max-width: 850px;">
+                <p th:text="${theme.description}"
+                   class="fs-5 lh-lg text-secondary"
+                   style="text-align: justify;">
+                </p>
+            </div>-->
 
-            <p th:text="${theme.description}"></p>
+           <!-- <p th:text="${theme.description}"></p>-->
 
             <div th:if="${theme.imagePath != null}">
 
